@@ -1,0 +1,248 @@
+/**
+ * Map Screen — primary PharmaFinder experience.
+ *
+ * Flow (mirrors fuelGR/index.tsx):
+ * 1. Request GPS via expo-location (last-known → balanced fix).
+ * 2. Sync search centre into Zustand.
+ * 3. Fetch nearby pharmacies with React Query.
+ * 4. Render MapLibre pins + bottom-sheet list + detail callout.
+ */
+
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import {
+  ActivityIndicator,
+  Dimensions,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Navigation } from 'lucide-react-native';
+
+import { useNearbyPharmacies } from '@/entities/pharmacy';
+import { useFiltersStore } from '@/features/filters/model/filtersStore';
+import { useUserLocation } from '@/features/map/model/useUserLocation';
+import { PharmacyListSheet } from '@/features/map/ui/PharmacyListSheet';
+import {
+  PharmaMap,
+  type PharmaMapRef,
+} from '@/features/map/ui/PharmaMap';
+import { PharmacyDetailCard } from '@/features/pharmacy-details/ui/PharmacyDetailCard';
+import { LanguageToggle } from '@/features/search/ui/LanguageToggle';
+import { RadiusChips } from '@/features/search/ui/RadiusChips';
+import { SearchFilterBar } from '@/features/search/ui/SearchFilterBar';
+import { BRAND_COLOR } from '@/shared/config/constants';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+import { calculateHaversineDistance } from '@/shared/lib/geo';
+
+const SCREEN_H = Dimensions.get('window').height;
+
+export function MapScreen() {
+  const insets = useSafeAreaInsets();
+  const { t } = useI18n();
+  const mapRef = useRef<PharmaMapRef>(null);
+  const skipRegionUntilRef = useRef(0);
+
+  const {
+    dutyMode,
+    radiusKm,
+    searchQuery,
+    searchCenter,
+    selectedPharmacy,
+    listSheetExpanded,
+    setDutyMode,
+    setRadiusKm,
+    setSearchQuery,
+    setSearchCenter,
+    selectPharmacy,
+    setListSheetExpanded,
+    hydratePrefs,
+  } = useFiltersStore();
+
+  const { coords, hasGps, permissionDenied, isLocating, refresh } =
+    useUserLocation();
+
+  useEffect(() => {
+    void hydratePrefs();
+  }, [hydratePrefs]);
+
+  useEffect(() => {
+    if (!hasGps) return;
+    setSearchCenter(coords);
+    skipRegionUntilRef.current = Date.now() + 1500;
+    mapRef.current?.centerOnLocation(coords.latitude, coords.longitude, 14);
+  }, [hasGps, coords, setSearchCenter]);
+
+  const queryParams = useMemo(() => {
+    const center = searchCenter ?? coords;
+    return {
+      lat: center.latitude,
+      lng: center.longitude,
+      radiusKm,
+      mode: dutyMode,
+      query: searchQuery.trim() || undefined,
+    };
+  }, [searchCenter, coords, radiusKm, dutyMode, searchQuery]);
+
+  const {
+    data: pharmacies = [],
+    isLoading,
+    isFetching,
+    isError,
+    error,
+  } = useNearbyPharmacies(queryParams, !isLocating);
+
+  const handleRegionChange = useCallback(
+    (region: { latitude: number; longitude: number; zoom: number }) => {
+      if (Date.now() < skipRegionUntilRef.current) return;
+
+      const prev = searchCenter ?? coords;
+      const movedKm = calculateHaversineDistance(
+        prev.latitude,
+        prev.longitude,
+        region.latitude,
+        region.longitude,
+      );
+      if (movedKm < 0.15) return;
+
+      setSearchCenter({
+        latitude: region.latitude,
+        longitude: region.longitude,
+      });
+    },
+    [searchCenter, coords, setSearchCenter],
+  );
+
+  const handlePharmacySelect = useCallback(
+    (id: string) => {
+      const found = pharmacies.find((p) => p.id === id);
+      if (!found) return;
+      selectPharmacy(found);
+      skipRegionUntilRef.current = Date.now() + 800;
+      mapRef.current?.centerOnLocation(found.latitude, found.longitude, 15);
+      mapRef.current?.selectPharmacy(found.id);
+    },
+    [pharmacies, selectPharmacy],
+  );
+
+  const handleListSelect = useCallback(
+    (pharmacy: (typeof pharmacies)[number]) => {
+      selectPharmacy(pharmacy);
+      skipRegionUntilRef.current = Date.now() + 800;
+      mapRef.current?.centerOnLocation(
+        pharmacy.latitude,
+        pharmacy.longitude,
+        15,
+      );
+      mapRef.current?.selectPharmacy(pharmacy.id);
+    },
+    [selectPharmacy],
+  );
+
+  const handleCenterOnUser = useCallback(() => {
+    if (hasGps) {
+      skipRegionUntilRef.current = Date.now() + 1500;
+      setSearchCenter(coords);
+      mapRef.current?.centerOnLocation(coords.latitude, coords.longitude, 14);
+    } else {
+      void refresh();
+    }
+  }, [hasGps, coords, setSearchCenter, refresh]);
+
+  const fabBottom = selectedPharmacy
+    ? insets.bottom + 220
+    : listSheetExpanded
+      ? Math.round(SCREEN_H * 0.55) + insets.bottom + 16
+      : insets.bottom + 128;
+
+  return (
+    <View className="flex-1 bg-surface-subtle">
+      <View className="absolute inset-0">
+        <PharmaMap
+          ref={mapRef}
+          center={searchCenter ?? coords}
+          pharmacies={pharmacies}
+          userLocation={hasGps ? coords : null}
+          searchCenter={searchCenter ?? coords}
+          radiusKm={radiusKm}
+          onRegionChange={handleRegionChange}
+          onPharmacySelect={handlePharmacySelect}
+        />
+      </View>
+
+      <View
+        className="absolute left-3 right-3 z-20"
+        style={{ paddingTop: insets.top + 8 }}
+      >
+        <View className="mb-2 rounded-3xl border border-white/40 bg-white/90 px-4 py-3 shadow-md">
+          <View className="mb-2 flex-row items-center justify-between">
+            <Text className="text-xl font-black tracking-tight text-ink">
+              {t('brandName')}{' '}
+              <Text className="text-brand">{t('brandAccent')}</Text>
+            </Text>
+            <LanguageToggle />
+          </View>
+          <SearchFilterBar
+            dutyMode={dutyMode}
+            searchQuery={searchQuery}
+            onDutyModeChange={setDutyMode}
+            onSearchChange={setSearchQuery}
+          />
+          <View className="mt-2">
+            <RadiusChips radiusKm={radiusKm} onChange={setRadiusKm} />
+          </View>
+          {(isLoading || isFetching) && (
+            <View className="mt-2 flex-row items-center gap-2">
+              <ActivityIndicator size="small" color={BRAND_COLOR} />
+              <Text className="text-xs font-semibold text-ink-muted">
+                {t('loadingPharmacies')}
+              </Text>
+            </View>
+          )}
+          {permissionDenied && (
+            <Text className="mt-2 text-xs font-semibold text-status-closed">
+              {t('locationDenied')}
+            </Text>
+          )}
+          {isError && (
+            <Text className="mt-2 text-xs font-semibold text-status-closed">
+              {error instanceof Error ? error.message : t('loadError')}
+            </Text>
+          )}
+        </View>
+      </View>
+
+      <TouchableOpacity
+        onPress={handleCenterOnUser}
+        className="absolute right-4 z-20 h-12 w-12 items-center justify-center rounded-full border border-surface-border bg-white shadow-md"
+        style={{ bottom: fabBottom }}
+        accessibilityRole="button"
+        accessibilityLabel={t('centerOnMe')}
+      >
+        <Navigation size={20} color={BRAND_COLOR} />
+      </TouchableOpacity>
+
+      {!selectedPharmacy && (
+        <PharmacyListSheet
+          pharmacies={pharmacies}
+          radiusKm={radiusKm}
+          expanded={listSheetExpanded}
+          onExpandedChange={setListSheetExpanded}
+          onSelect={handleListSelect}
+        />
+      )}
+
+      {selectedPharmacy && (
+        <View
+          className="absolute left-4 right-4 z-30"
+          style={{ bottom: insets.bottom + 16 }}
+        >
+          <PharmacyDetailCard
+            pharmacy={selectedPharmacy}
+            onClose={() => selectPharmacy(null)}
+          />
+        </View>
+      )}
+    </View>
+  );
+}

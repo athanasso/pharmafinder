@@ -1,0 +1,62 @@
+/**
+ * Bottom-tab navigator (Map + List).
+ */
+
+import React from 'react';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { List as ListIcon, Map as MapIcon } from 'lucide-react-native';
+
+import { ListScreen } from '@/screens/list/ListScreen';
+import { MapScreen } from '@/screens/map/MapScreen';
+import { BRAND_COLOR } from '@/shared/config/constants';
+import { useI18n } from '@/shared/i18n/I18nProvider';
+
+import type { RootTabParamList } from './types';
+
+const Tab = createBottomTabNavigator<RootTabParamList>();
+
+export function RootNavigator() {
+  const { t } = useI18n();
+
+  return (
+    <Tab.Navigator
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: BRAND_COLOR,
+        tabBarInactiveTintColor: '#94A3B8',
+        tabBarStyle: {
+          borderTopColor: '#E2E8F0',
+          backgroundColor: '#FFFFFF',
+          height: 58,
+          paddingBottom: 6,
+          paddingTop: 4,
+        },
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: '700',
+        },
+      }}
+    >
+      <Tab.Screen
+        name="Map"
+        component={MapScreen}
+        options={{
+          tabBarLabel: t('map'),
+          tabBarIcon: ({ color, size }) => (
+            <MapIcon color={color} size={size} />
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="List"
+        component={ListScreen}
+        options={{
+          tabBarLabel: t('list'),
+          tabBarIcon: ({ color, size }) => (
+            <ListIcon color={color} size={size} />
+          ),
+        }}
+      />
+    </Tab.Navigator>
+  );
+}

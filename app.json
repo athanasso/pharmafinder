@@ -1,25 +1,51 @@
 {
   "expo": {
-    "name": "pharmafinder",
-    "slug": "pharmafinder",
+    "name": "PharmaFinder Greece",
+    "slug": "pharmafinder-greece",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "scheme": "pharmafinder",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0F766E"
+    },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "gr.pharmafinder.app",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "PharmaFinder needs your location to show nearby on-duty pharmacies.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "PharmaFinder needs your location to show nearby on-duty pharmacies."
+      }
     },
     "android": {
+      "package": "gr.pharmafinder.app",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#0F766E",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ],
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
-    }
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-status-bar",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow PharmaFinder to use your location to find on-duty pharmacies near you."
+        }
+      ]
+    ]
   }
 }
