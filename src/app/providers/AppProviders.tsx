@@ -1,15 +1,20 @@
 /**
- * App-wide providers: Safe Area, React Navigation, TanStack Query, i18n.
+ * App-wide providers: Safe Area, React Navigation, TanStack Query, i18n, Theme.
  */
 
 import React, { useState } from 'react';
-import { NavigationContainer } from '@react-navigation/native';
+import {
+  DarkTheme,
+  DefaultTheme,
+  NavigationContainer,
+} from '@react-navigation/native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 
 import { I18nProvider } from '@/shared/i18n/I18nProvider';
+import { ThemeProvider, useTheme } from '@/shared/theme/ThemeContext';
 
 import { RootNavigator } from '../navigation/RootNavigator';
 
@@ -27,6 +32,17 @@ function createQueryClient() {
   });
 }
 
+function AppContent() {
+  const { isDark } = useTheme();
+
+  return (
+    <NavigationContainer theme={isDark ? DarkTheme : DefaultTheme}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <RootNavigator />
+    </NavigationContainer>
+  );
+}
+
 export function AppProviders() {
   const [queryClient] = useState(createQueryClient);
 
@@ -35,10 +51,9 @@ export function AppProviders() {
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           <I18nProvider>
-            <NavigationContainer>
-              <StatusBar style="dark" />
-              <RootNavigator />
-            </NavigationContainer>
+            <ThemeProvider>
+              <AppContent />
+            </ThemeProvider>
           </I18nProvider>
         </QueryClientProvider>
       </SafeAreaProvider>

@@ -10,6 +10,7 @@ import { ListScreen } from '@/screens/list/ListScreen';
 import { MapScreen } from '@/screens/map/MapScreen';
 import { BRAND_COLOR } from '@/shared/config/constants';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useTheme } from '@/shared/theme/ThemeContext';
 
 import type { RootTabParamList } from './types';
 
@@ -17,16 +18,17 @@ const Tab = createBottomTabNavigator<RootTabParamList>();
 
 export function RootNavigator() {
   const { t } = useI18n();
+  const { isDark, colors } = useTheme();
 
   return (
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: BRAND_COLOR,
-        tabBarInactiveTintColor: '#94A3B8',
+        tabBarInactiveTintColor: isDark ? '#64748B' : '#94A3B8',
         tabBarStyle: {
-          borderTopColor: '#E2E8F0',
-          backgroundColor: '#FFFFFF',
+          borderTopColor: colors.surfaceBorder,
+          backgroundColor: colors.surface,
           height: 58,
           paddingBottom: 6,
           paddingTop: 4,

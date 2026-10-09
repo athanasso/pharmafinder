@@ -17,7 +17,7 @@ export function LanguageToggle() {
   const { locale, setLocale } = useI18n();
 
   return (
-    <View className="flex-row rounded-xl bg-slate-100 p-0.5">
+    <View className="flex-row rounded-xl bg-slate-100 p-0.5 dark:bg-slate-800">
       {OPTIONS.map((opt) => {
         const active = locale === opt.key;
         return (
@@ -30,7 +30,7 @@ export function LanguageToggle() {
           >
             <Text
               className={`text-[11px] font-extrabold ${
-                active ? 'text-white' : 'text-ink-muted'
+                active ? 'text-white' : 'text-ink-muted dark:text-slate-400'
               }`}
             >
               {opt.label}

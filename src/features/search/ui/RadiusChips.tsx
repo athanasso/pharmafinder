@@ -34,12 +34,12 @@ export function RadiusChips({ radiusKm, onChange }: Props) {
             className={`rounded-full border px-3 py-1.5 ${
               active
                 ? 'border-brand bg-brand'
-                : 'border-surface-border bg-white'
+                : 'border-surface-border bg-white dark:border-slate-800 dark:bg-slate-900'
             }`}
           >
             <Text
               className={`text-xs font-extrabold ${
-                active ? 'text-white' : 'text-ink-secondary'
+                active ? 'text-white' : 'text-ink-secondary dark:text-slate-300'
               }`}
             >
               {km} km

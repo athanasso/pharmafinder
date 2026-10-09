@@ -15,6 +15,9 @@ import {
 
 const KEY_RADIUS = 'pharmafinder_pref_radius_km_v1';
 const KEY_LOCALE = 'pharmafinder_pref_locale_v1';
+const KEY_THEME = 'pharmafinder_pref_theme_v1';
+
+export type ThemeMode = 'system' | 'dark' | 'light';
 
 function snapRadius(km: number): number {
   let best: number = RADIUS_STEPS_KM[0];
@@ -66,6 +69,24 @@ export async function loadLocalePref(): Promise<AppLocale> {
 export async function saveLocalePref(locale: AppLocale): Promise<void> {
   try {
     await AsyncStorage.setItem(KEY_LOCALE, locale);
+  } catch {
+    // ignore
+  }
+}
+
+export async function loadThemePref(): Promise<ThemeMode> {
+  try {
+    const v = await AsyncStorage.getItem(KEY_THEME);
+    if (v === 'system' || v === 'dark' || v === 'light') return v;
+  } catch {
+    // ignore
+  }
+  return 'system';
+}
+
+export async function saveThemePref(mode: ThemeMode): Promise<void> {
+  try {
+    await AsyncStorage.setItem(KEY_THEME, mode);
   } catch {
     // ignore
   }

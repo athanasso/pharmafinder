@@ -32,15 +32,18 @@ import { PharmacyDetailCard } from '@/features/pharmacy-details/ui/PharmacyDetai
 import { LanguageToggle } from '@/features/search/ui/LanguageToggle';
 import { RadiusChips } from '@/features/search/ui/RadiusChips';
 import { SearchFilterBar } from '@/features/search/ui/SearchFilterBar';
+import { ThemeToggle } from '@/features/search/ui/ThemeToggle';
 import { BRAND_COLOR } from '@/shared/config/constants';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 import { calculateHaversineDistance } from '@/shared/lib/geo';
+import { useTheme } from '@/shared/theme/ThemeContext';
 
 const SCREEN_H = Dimensions.get('window').height;
 
 export function MapScreen() {
   const insets = useSafeAreaInsets();
   const { t } = useI18n();
+  const { isDark, colors } = useTheme();
   const mapRef = useRef<PharmaMapRef>(null);
   const skipRegionUntilRef = useRef(0);
 
@@ -157,7 +160,7 @@ export function MapScreen() {
       : insets.bottom + 128;
 
   return (
-    <View className="flex-1 bg-surface-subtle">
+    <View className="flex-1" style={{ backgroundColor: colors.background }}>
       <View style={StyleSheet.absoluteFill}>
         <PharmaMap
           ref={mapRef}
@@ -169,6 +172,7 @@ export function MapScreen() {
           selectedPharmacyId={selectedPharmacy?.id}
           onRegionChange={handleRegionChange}
           onPharmacySelect={handlePharmacySelect}
+          darkMode={isDark}
         />
       </View>
 
@@ -176,13 +180,26 @@ export function MapScreen() {
         className="absolute left-3 right-3 z-20"
         style={{ paddingTop: insets.top + 8 }}
       >
-        <View className="mb-2 rounded-3xl border border-white/40 bg-white/90 px-4 py-3 shadow-md">
+        <View
+          className="mb-2 rounded-3xl px-4 py-3 shadow-md"
+          style={{
+            backgroundColor: colors.cardBg,
+            borderColor: colors.surfaceBorder,
+            borderWidth: 1,
+          }}
+        >
           <View className="mb-2 flex-row items-center justify-between">
-            <Text className="text-xl font-black tracking-tight text-ink">
+            <Text
+              className="text-xl font-black tracking-tight"
+              style={{ color: colors.text }}
+            >
               {t('brandName')}{' '}
               <Text className="text-brand">{t('brandAccent')}</Text>
             </Text>
-            <LanguageToggle />
+            <View className="flex-row items-center gap-2">
+              <ThemeToggle />
+              <LanguageToggle />
+            </View>
           </View>
           <SearchFilterBar
             dutyMode={dutyMode}
@@ -216,8 +233,13 @@ export function MapScreen() {
 
       <TouchableOpacity
         onPress={handleCenterOnUser}
-        className="absolute right-4 z-20 h-12 w-12 items-center justify-center rounded-full border border-surface-border bg-white shadow-md"
-        style={{ bottom: fabBottom }}
+        className="absolute right-4 z-20 h-12 w-12 items-center justify-center rounded-full shadow-md"
+        style={{
+          bottom: fabBottom,
+          backgroundColor: colors.surface,
+          borderColor: colors.surfaceBorder,
+          borderWidth: 1,
+        }}
         accessibilityRole="button"
         accessibilityLabel={t('centerOnMe')}
       >

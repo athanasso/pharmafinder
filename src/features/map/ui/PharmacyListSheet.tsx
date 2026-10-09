@@ -90,21 +90,21 @@ export function PharmacyListSheet({
 
   return (
     <Animated.View
-      className="absolute left-0 right-0 z-20 overflow-hidden rounded-t-3xl border border-surface-border bg-white shadow-lg"
+      className="absolute left-0 right-0 z-20 overflow-hidden rounded-t-3xl border border-surface-border bg-white shadow-lg dark:border-slate-800 dark:bg-slate-900"
       style={{
         bottom: bottomOffset,
         height: heightAnim,
       }}
     >
       <View {...pan.panHandlers} className="items-center pb-1 pt-2">
-        <View className="mb-2 h-1 w-10 rounded-full bg-slate-300" />
+        <View className="mb-2 h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-700" />
         <TouchableOpacity
           onPress={() => onExpandedChange(!expanded)}
           className="mb-2 w-full flex-row items-center justify-between px-4"
           accessibilityRole="button"
           accessibilityLabel={expanded ? t('hideList') : t('showList')}
         >
-          <Text className="text-xs font-bold text-ink-secondary">
+          <Text className="text-xs font-bold text-ink-secondary dark:text-slate-300">
             {t('pharmaciesInRadius', {
               count: pharmacies.length,
               km: radiusKm,

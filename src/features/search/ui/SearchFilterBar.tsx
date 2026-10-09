@@ -34,21 +34,21 @@ export function SearchFilterBar({
 
   return (
     <View className="gap-2">
-      <View className="flex-row items-center gap-2 rounded-2xl border border-surface-border bg-white px-3 py-2.5">
+      <View className="flex-row items-center gap-2 rounded-2xl border border-surface-border bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">
         <Search size={16} color="#94A3B8" />
         <TextInput
           value={searchQuery}
           onChangeText={onSearchChange}
           placeholder={t('searchPlaceholder')}
           placeholderTextColor="#94A3B8"
-          className="flex-1 text-sm font-medium text-ink"
+          className="flex-1 text-sm font-medium text-ink dark:text-slate-100"
           autoCorrect={false}
           autoCapitalize="none"
           returnKeyType="search"
         />
       </View>
 
-      <View className="flex-row rounded-2xl bg-slate-100 p-1">
+      <View className="flex-row rounded-2xl bg-slate-100 p-1 dark:bg-slate-800">
         {MODES.map((mode) => {
           const active = dutyMode === mode.key;
           return (
@@ -61,7 +61,7 @@ export function SearchFilterBar({
             >
               <Text
                 className={`text-xs font-bold ${
-                  active ? 'text-white' : 'text-ink-secondary'
+                  active ? 'text-white' : 'text-ink-secondary dark:text-slate-400'
                 }`}
               >
                 {t(mode.labelKey)}

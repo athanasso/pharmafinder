@@ -19,12 +19,15 @@ import { useUserLocation } from '@/features/map/model/useUserLocation';
 import { LanguageToggle } from '@/features/search/ui/LanguageToggle';
 import { RadiusChips } from '@/features/search/ui/RadiusChips';
 import { SearchFilterBar } from '@/features/search/ui/SearchFilterBar';
+import { ThemeToggle } from '@/features/search/ui/ThemeToggle';
 import { BRAND_COLOR } from '@/shared/config/constants';
 import { useI18n } from '@/shared/i18n/I18nProvider';
+import { useTheme } from '@/shared/theme/ThemeContext';
 
 export function ListScreen() {
   const insets = useSafeAreaInsets();
   const { t } = useI18n();
+  const { colors } = useTheme();
   const navigation =
     useNavigation<BottomTabNavigationProp<RootTabParamList>>();
 
@@ -69,16 +72,19 @@ export function ListScreen() {
 
   return (
     <View
-      className="flex-1 bg-surface-subtle"
-      style={{ paddingTop: insets.top + 8 }}
+      className="flex-1"
+      style={{ backgroundColor: colors.background, paddingTop: insets.top + 8 }}
     >
       <View className="px-4 pb-3">
         <View className="mb-2 flex-row items-center justify-between">
-          <Text className="text-xl font-black text-ink">
+          <Text className="text-xl font-black" style={{ color: colors.text }}>
             {t('nearbyTitle')}{' '}
             <Text className="text-brand">{t('nearbyAccent')}</Text>
           </Text>
-          <LanguageToggle />
+          <View className="flex-row items-center gap-2">
+            <ThemeToggle />
+            <LanguageToggle />
+          </View>
         </View>
         <SearchFilterBar
           dutyMode={dutyMode}
