@@ -12,6 +12,7 @@ import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   ActivityIndicator,
   Dimensions,
+  StyleSheet,
   Text,
   TouchableOpacity,
   View,
@@ -157,7 +158,7 @@ export function MapScreen() {
 
   return (
     <View className="flex-1 bg-surface-subtle">
-      <View className="absolute inset-0">
+      <View style={StyleSheet.absoluteFill}>
         <PharmaMap
           ref={mapRef}
           center={searchCenter ?? coords}
@@ -165,6 +166,7 @@ export function MapScreen() {
           userLocation={hasGps ? coords : null}
           searchCenter={searchCenter ?? coords}
           radiusKm={radiusKm}
+          selectedPharmacyId={selectedPharmacy?.id}
           onRegionChange={handleRegionChange}
           onPharmacySelect={handlePharmacySelect}
         />
