@@ -7,6 +7,7 @@
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as FileSystem from 'expo-file-system/legacy';
 
 import { env } from '@/shared/config/env';
 import { calculateHaversineDistance, roundCoord } from '@/shared/lib/geo';
@@ -24,6 +25,10 @@ import type {
 const CDN_CACHE_KEY = 'pharmafinder_cdn_dataset_v1';
 const DATASET_CACHE_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
 
+const CACHE_FILE_PATH = FileSystem.cacheDirectory
+  ? `${FileSystem.cacheDirectory}pharmafinder_dataset.json`
+  : null;
+
 type CachedDatasetPayload = {
   fetchedAt: number;
   pharmacies: Pharmacy[];
@@ -39,6 +44,33 @@ type RemoteDatasetResponse = {
 
 let inMemoryDataset: Pharmacy[] | null = null;
 let datasetSyncPromise: Promise<Pharmacy[]> | null = null;
+
+async function readDatasetFromDisk(): Promise<CachedDatasetPayload | null> {
+  if (!CACHE_FILE_PATH) return null;
+  try {
+    const info = await FileSystem.getInfoAsync(CACHE_FILE_PATH);
+    if (!info.exists) return null;
+    const raw = await FileSystem.readAsStringAsync(CACHE_FILE_PATH);
+    if (!raw) return null;
+    return JSON.parse(raw) as CachedDatasetPayload;
+  } catch (err) {
+    console.warn('[pharmacyApi] Disk cache read warning:', err);
+    return null;
+  }
+}
+
+async function writeDatasetToDisk(pharmacies: Pharmacy[]): Promise<void> {
+  if (!CACHE_FILE_PATH) return;
+  try {
+    const payload: CachedDatasetPayload = {
+      fetchedAt: Date.now(),
+      pharmacies,
+    };
+    await FileSystem.writeAsStringAsync(CACHE_FILE_PATH, JSON.stringify(payload));
+  } catch (err) {
+    console.warn('[pharmacyApi] Disk cache write warning (non-fatal):', err);
+  }
+}
 
 function dutyTimeFromMode(mode?: PharmacyDutyMode): PharmacyDutyMode {
   return mode ?? 'now';
@@ -110,7 +142,7 @@ export function enrichWithDistance(
 }
 
 /**
- * Loads the pharmacy registry from memory, AsyncStorage, or GitHub Release CDN.
+ * Loads the pharmacy registry from memory, local filesystem cache, or GitHub Release CDN.
  */
 export async function loadPharmacyDataset(
   signal?: AbortSignal,
@@ -125,13 +157,13 @@ export async function loadPharmacyDataset(
   }
 
   datasetSyncPromise = (async () => {
-    // 1. Check AsyncStorage cache
+    // Purge legacy AsyncStorage entry to free SQLite database quota
+    AsyncStorage.removeItem(CDN_CACHE_KEY).catch(() => {});
+
+    // 1. Check local file cache
     let cachedPayload: CachedDatasetPayload | null = null;
     try {
-      const rawCache = await AsyncStorage.getItem(CDN_CACHE_KEY);
-      if (rawCache) {
-        cachedPayload = JSON.parse(rawCache) as CachedDatasetPayload;
-      }
+      cachedPayload = await readDatasetFromDisk();
     } catch {
       // Non-fatal
     }
@@ -148,6 +180,7 @@ export async function loadPharmacyDataset(
     }
 
     // 2. Fetch fresh dataset from GitHub Release CDN
+    let pharmacies: Pharmacy[];
     try {
       const response = await fetch(env.cdnDatasetUrl, {
         signal,
@@ -159,7 +192,7 @@ export async function loadPharmacyDataset(
       }
 
       const data = (await response.json()) as RemoteDatasetResponse | Pharmacy[];
-      const pharmacies: Pharmacy[] = Array.isArray(data)
+      pharmacies = Array.isArray(data)
         ? data
         : Array.isArray(data.pharmacies)
           ? data.pharmacies
@@ -170,21 +203,10 @@ export async function loadPharmacyDataset(
       }
 
       inMemoryDataset = pharmacies;
-
-      // Cache in AsyncStorage
-      await AsyncStorage.setItem(
-        CDN_CACHE_KEY,
-        JSON.stringify({
-          fetchedAt: Date.now(),
-          pharmacies,
-        } satisfies CachedDatasetPayload),
-      );
-
-      return pharmacies;
     } catch (networkErr) {
       if (cachedPayload?.pharmacies?.length) {
         console.warn(
-          '[pharmacyApi] CDN unreachable — using cached AsyncStorage dataset.',
+          '[pharmacyApi] CDN unreachable — using disk-cached dataset.',
           networkErr,
         );
         inMemoryDataset = cachedPayload.pharmacies;
@@ -198,6 +220,13 @@ export async function loadPharmacyDataset(
       inMemoryDataset = MOCK_PHARMACIES;
       return MOCK_PHARMACIES;
     }
+
+    // 3. Persist to disk cache in background (isolated non-fatal write)
+    writeDatasetToDisk(pharmacies).catch((cacheErr) => {
+      console.warn('[pharmacyApi] Failed to write disk cache (non-fatal):', cacheErr);
+    });
+
+    return pharmacies;
   })().finally(() => {
     datasetSyncPromise = null;
   });
