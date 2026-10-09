@@ -1,6 +1,7 @@
 /**
  * PharmaMap — WebView-based map using MapLibre GL + MapTiler (free OSM tiles).
- * Adapted from Vehiclo's ParkingMapView component for high reliability and zero blank screens.
+ * Adapted from Vehiclo's ParkingMapView component with seamless style switching
+ * and automatic user location centering on startup.
  */
 import React, {
   forwardRef,
@@ -74,11 +75,32 @@ function PharmaMapComponent(
   const [isLoading, setIsLoading] = useState(true);
   const [mapReady, setMapReady] = useState(false);
 
+  // Initial dark mode preference on component mount
+  const [initialDarkMode] = useState(() => darkMode);
+
+  // Initial center and zoom on component mount (prefers user location if already available)
   const [initialCenter] = useState(() => ({
-    latitude: center?.latitude ?? 37.9838,
-    longitude: center?.longitude ?? 23.7275,
+    latitude: userLocation?.latitude ?? center?.latitude ?? 37.9838,
+    longitude: userLocation?.longitude ?? center?.longitude ?? 23.7275,
   }));
   const [initialZoom] = useState(() => zoom ?? 14);
+
+  // Pending center queued before map is ready
+  const pendingCenterRef = useRef<{
+    lat: number;
+    lng: number;
+    zoom?: number;
+  } | null>(null);
+
+  // Track if user location has already been auto-centered on startup
+  const hasAutoCenteredUserRef = useRef(false);
+
+  // Track current map position to avoid any location loss
+  const currentPositionRef = useRef({
+    lat: userLocation?.latitude ?? center?.latitude ?? 37.9838,
+    lng: userLocation?.longitude ?? center?.longitude ?? 23.7275,
+    zoom: zoom ?? 14,
+  });
 
   const effectiveMarkers: PharmaMarker[] = useMemo(() => {
     if (markers && markers.length > 0) {
@@ -101,6 +123,7 @@ function PharmaMapComponent(
     ref,
     () => ({
       centerOnLocation: (lat: number, lng: number, z?: number) => {
+        currentPositionRef.current = { lat, lng, zoom: z || 15 };
         if (mapReady && webViewRef.current) {
           webViewRef.current.injectJavaScript(`
             if (typeof map !== 'undefined' && map) {
@@ -108,6 +131,8 @@ function PharmaMapComponent(
             }
             true;
           `);
+        } else {
+          pendingCenterRef.current = { lat, lng, zoom: z };
         }
       },
       selectPharmacy: (id: string) => {
@@ -124,15 +149,61 @@ function PharmaMapComponent(
     [mapReady],
   );
 
-  const mapStyle = darkMode
-    ? `https://api.maptiler.com/maps/streets-v2-dark/style.json?key=${MAPTILER_API_KEY}`
-    : `https://api.maptiler.com/maps/streets-v2/style.json?key=${MAPTILER_API_KEY}`;
+  // Auto-center on user GPS on startup as soon as location becomes available
+  useEffect(() => {
+    if (!userLocation?.latitude || !userLocation?.longitude) return;
+    if (hasAutoCenteredUserRef.current) return;
+    hasAutoCenteredUserRef.current = true;
+
+    currentPositionRef.current = {
+      lat: userLocation.latitude,
+      lng: userLocation.longitude,
+      zoom: 14,
+    };
+
+    if (mapReady && webViewRef.current) {
+      webViewRef.current.injectJavaScript(`
+        if (typeof map !== 'undefined' && map) {
+          map.flyTo({ center: [${userLocation.longitude}, ${userLocation.latitude}], zoom: 14 });
+        }
+        true;
+      `);
+    } else {
+      pendingCenterRef.current = {
+        lat: userLocation.latitude,
+        lng: userLocation.longitude,
+        zoom: 14,
+      };
+    }
+  }, [userLocation, mapReady]);
+
+  // Seamless dark mode switching without reloading WebView or losing camera position
+  useEffect(() => {
+    if (mapReady && webViewRef.current) {
+      const styleUrl = darkMode
+        ? `https://api.maptiler.com/maps/streets-v2-dark/style.json?key=${MAPTILER_API_KEY}`
+        : `https://api.maptiler.com/maps/streets-v2/style.json?key=${MAPTILER_API_KEY}`;
+      const bg = darkMode ? '#0A0E17' : '#f0f0f0';
+
+      webViewRef.current.injectJavaScript(`
+        if (typeof map !== 'undefined' && map) {
+          map.setStyle("${styleUrl}");
+          var mapDiv = document.getElementById('map');
+          if (mapDiv) mapDiv.style.backgroundColor = "${bg}";
+        }
+        true;
+      `);
+    }
+  }, [darkMode, mapReady]);
 
   const mapHtml = useMemo(() => {
     const initLat = initialCenter.latitude;
     const initLng = initialCenter.longitude;
     const initZoom = initialZoom;
     const brandColor = BRAND_COLOR;
+    const initialStyle = initialDarkMode
+      ? `https://api.maptiler.com/maps/streets-v2-dark/style.json?key=${MAPTILER_API_KEY}`
+      : `https://api.maptiler.com/maps/streets-v2/style.json?key=${MAPTILER_API_KEY}`;
 
     return `<!DOCTYPE html>
 <html>
@@ -142,7 +213,7 @@ function PharmaMapComponent(
   <script src="https://unpkg.com/maplibre-gl@4.1.2/dist/maplibre-gl.js"></script>
   <style>
     body { margin: 0; padding: 0; }
-    #map { width: 100%; height: 100vh; background: ${darkMode ? '#0A0E17' : '#f0f0f0'}; }
+    #map { width: 100%; height: 100vh; background: ${initialDarkMode ? '#0A0E17' : '#f0f0f0'}; }
     .maplibregl-ctrl-attrib { display: none !important; }
     .maplibregl-ctrl-logo { display: none !important; }
 
@@ -194,7 +265,7 @@ function PharmaMapComponent(
   <script>
     var map = new maplibregl.Map({
       container: 'map',
-      style: '${mapStyle}',
+      style: '${initialStyle}',
       center: [${initLng}, ${initLat}],
       zoom: ${initZoom},
       attributionControl: false,
@@ -297,7 +368,7 @@ function PharmaMapComponent(
 </body>
 </html>`;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [darkMode, mapStyle]);
+  }, []);
 
   // Update markers when they change
   useEffect(() => {
@@ -321,8 +392,26 @@ function PharmaMapComponent(
         } else if (data.type === 'mapReady') {
           setIsLoading(false);
           setMapReady(true);
+
+          // Flush any pending center/fly-to queued before map was ready
+          if (pendingCenterRef.current && webViewRef.current) {
+            const { lat, lng, zoom: z } = pendingCenterRef.current;
+            webViewRef.current.injectJavaScript(`
+              if (typeof map !== 'undefined' && map) {
+                map.flyTo({ center: [${lng}, ${lat}], zoom: ${z || 14} });
+              }
+              true;
+            `);
+            pendingCenterRef.current = null;
+          }
+
           onMapReady?.();
         } else if (data.type === 'regionChange') {
+          currentPositionRef.current = {
+            lat: data.latitude,
+            lng: data.longitude,
+            zoom: data.zoom,
+          };
           onRegionChange?.({
             latitude: data.latitude,
             longitude: data.longitude,
