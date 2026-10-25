@@ -179,10 +179,14 @@ export async function loadPharmacyDataset(
       return cachedPayload.pharmacies;
     }
 
-    // 2. Fetch fresh dataset from GitHub Release CDN
+    // 2. Fetch fresh dataset from GitHub Release CDN or web static file
     let pharmacies: Pharmacy[];
     try {
-      const response = await fetch(env.cdnDatasetUrl, {
+      const url =
+        typeof window !== 'undefined'
+          ? '/pharmacies_latest.min.json'
+          : env.cdnDatasetUrl;
+      const response = await fetch(url, {
         signal,
         headers: { Accept: 'application/json' },
       });

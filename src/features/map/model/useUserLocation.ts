@@ -6,6 +6,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import * as Location from 'expo-location';
 
 import { ATHENS_CENTER } from '@/shared/config/constants';
@@ -20,12 +21,22 @@ export type UserLocationState = {
 };
 
 export function useUserLocation(): UserLocationState {
+  const isDemo =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).has('demo');
+
   const [coords, setCoords] = useState<LatLng>(ATHENS_CENTER);
-  const [hasGps, setHasGps] = useState(false);
+  const [hasGps, setHasGps] = useState(isDemo || Platform.OS === 'web');
   const [permissionDenied, setPermissionDenied] = useState(false);
-  const [isLocating, setIsLocating] = useState(true);
+  const [isLocating, setIsLocating] = useState(!isDemo && Platform.OS !== 'web');
 
   const refresh = useCallback(async () => {
+    if (isDemo) {
+      setCoords(ATHENS_CENTER);
+      setHasGps(true);
+      setIsLocating(false);
+      return;
+    }
     setIsLocating(true);
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();

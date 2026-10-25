@@ -12,6 +12,7 @@ import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   ActivityIndicator,
   Dimensions,
+  Platform,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -218,7 +219,7 @@ export function MapScreen() {
               </Text>
             </View>
           )}
-          {permissionDenied && (
+          {permissionDenied && Platform.OS !== 'web' && (
             <Text className="mt-2 text-xs font-semibold text-status-closed">
               {t('locationDenied')}
             </Text>
