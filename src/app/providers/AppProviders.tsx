@@ -2,7 +2,7 @@
  * App-wide providers: Safe Area, React Navigation, TanStack Query, i18n, Theme.
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   DarkTheme,
   DefaultTheme,
@@ -20,14 +20,8 @@ import { useOccasionalPlayReviewPrompt } from '@/shared/hooks/useOccasionalPlayR
 
 import { RootNavigator } from '../navigation/RootNavigator';
 
-// Ad initialization & UMP consent (safe for Expo Go)
-let mobileAdsInit: any = null;
-let AdsConsentModule: any = null;
-try {
-  const ads = require('react-native-google-mobile-ads');
-  mobileAdsInit = ads.default;
-  AdsConsentModule = ads.AdsConsent;
-} catch {}
+import mobileAdsInit, { AdsConsent as AdsConsentModule } from '@/shared/services/ads';
+
 
 function createQueryClient() {
   return new QueryClient({

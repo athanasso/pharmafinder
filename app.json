@@ -14,7 +14,6 @@
     },
     "newArchEnabled": true,
     "experiments": {
-      "typedRoutes": true,
       "reactCompiler": true
     },
     "ios": {
