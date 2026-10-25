@@ -12,16 +12,21 @@
       "resizeMode": "contain",
       "backgroundColor": "#0F766E"
     },
+    "newArchEnabled": true,
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "gr.pharmafinder.app",
+      "bundleIdentifier": "com.athanasso.pharmafinder",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "PharmaFinder needs your location to show nearby on-duty pharmacies.",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "PharmaFinder needs your location to show nearby on-duty pharmacies."
       }
     },
     "android": {
-      "package": "gr.pharmafinder.app",
+      "package": "com.athanasso.pharmafinder",
       "adaptiveIcon": {
         "backgroundColor": "#0F766E",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -44,6 +49,26 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "Allow PharmaFinder to use your location to find on-duty pharmacies near you."
+        }
+      ],
+      "./plugins/withReleaseSigning",
+      "./plugins/withProguardRules",
+      "./plugins/withJvmArgs",
+      "./plugins/withAndroidEdgeToEdgeCompat",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableProguardInReleaseBuilds": true
+          }
+        }
+      ],
+      [
+        "react-native-google-mobile-ads",
+        {
+          "androidAppId": "ca-app-pub-7276304756319433~8222513981",
+          "iosAppId": "ca-app-pub-3940256099942544~1458002511",
+          "delayAppMeasurementInit": true
         }
       ]
     ]

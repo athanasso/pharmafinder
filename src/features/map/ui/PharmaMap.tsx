@@ -201,9 +201,13 @@ function PharmaMapComponent(
     const initLng = initialCenter.longitude;
     const initZoom = initialZoom;
     const brandColor = BRAND_COLOR;
-    const initialStyle = initialDarkMode
-      ? `https://api.maptiler.com/maps/streets-v2-dark/style.json?key=${MAPTILER_API_KEY}`
-      : `https://api.maptiler.com/maps/streets-v2/style.json?key=${MAPTILER_API_KEY}`;
+    const initialStyle = MAPTILER_API_KEY
+      ? (initialDarkMode
+          ? `https://api.maptiler.com/maps/streets-v2-dark/style.json?key=${MAPTILER_API_KEY}`
+          : `https://api.maptiler.com/maps/streets-v2/style.json?key=${MAPTILER_API_KEY}`)
+      : (initialDarkMode
+          ? 'https://tiles.openfreemap.org/styles/dark'
+          : 'https://tiles.openfreemap.org/styles/liberty');
 
     return `<!DOCTYPE html>
 <html>

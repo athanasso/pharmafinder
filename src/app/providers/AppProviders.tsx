@@ -16,7 +16,18 @@ import { StatusBar } from 'expo-status-bar';
 import { I18nProvider } from '@/shared/i18n/I18nProvider';
 import { ThemeProvider, useTheme } from '@/shared/theme/ThemeContext';
 
+import { useOccasionalPlayReviewPrompt } from '@/shared/hooks/useOccasionalPlayReviewPrompt';
+
 import { RootNavigator } from '../navigation/RootNavigator';
+
+// Ad initialization & UMP consent (safe for Expo Go)
+let mobileAdsInit: any = null;
+let AdsConsentModule: any = null;
+try {
+  const ads = require('react-native-google-mobile-ads');
+  mobileAdsInit = ads.default;
+  AdsConsentModule = ads.AdsConsent;
+} catch {}
 
 function createQueryClient() {
   return new QueryClient({
@@ -34,6 +45,23 @@ function createQueryClient() {
 
 function AppContent() {
   const { isDark } = useTheme();
+  useOccasionalPlayReviewPrompt();
+
+  useEffect(() => {
+    if (!mobileAdsInit) return;
+    const initAds = async () => {
+      try {
+        await AdsConsentModule?.gatherConsent?.();
+        await Promise.race([
+          mobileAdsInit().initialize(),
+          new Promise((resolve) => setTimeout(resolve, 4000)),
+        ]);
+      } catch (err: any) {
+        console.warn('[AdMob UMP] Init failed:', err?.message);
+      }
+    };
+    initAds();
+  }, []);
 
   return (
     <NavigationContainer theme={isDark ? DarkTheme : DefaultTheme}>
