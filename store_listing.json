@@ -1,0 +1,14 @@
+{
+  "packageName": "com.athanasso.pharmafinder",
+  "slug": "pharmafinder",
+  "en": {
+    "title": "PharmaFinder: Greece Pharmacy",
+    "shortDescription": "Find on-duty & overnight pharmacies near you anywhere in Greece with live hours.",
+    "fullDescription": "Locate open and on-duty pharmacies across Greece instantly with PharmaFinder.\n\nWhen you need urgent medication, finding an open pharmacy at night or on holidays can be stressful. PharmaFinder displays verified open and on-duty (διανυκτερεύοντα) pharmacies near your GPS location with live operating schedules and direct navigation.\n\n💊 KEY FEATURES:\n\n✦ REAL-TIME ON-DUTY (ΔΙΑΝΥΚΤΕΡΕΥΟΝΤΑ) PHARMACIES\nInstant detection of overnight and weekend on-duty pharmacies based on official regional pharmaceutical association registries.\n\n✦ INTERACTIVE GEOSPATIAL MAP\nHigh-speed interactive map highlighting nearby pharmacies with clear status badges: Open Now, On-Duty, or Closed.\n\n✦ ACCURATE OPERATING HOURS & SHIFTS\nDetailed schedules showing continuous shifts (διημερεύοντα) and overnight duty hours (διανυκτερεύοντα).\n\n✦ DIRECT CALL & ROUTE DIRECTIONS\nCall the pharmacy with a single tap to verify medication availability, or launch Google Maps/Waze for turn-by-turn driving directions.\n\n✦ ALL REGIONS ACROSS GREECE\nCovers Athens, Thessaloniki, Patras, Heraklion, Larissa, and regional island networks.\n\n🔒 Privacy Policy: https://athanasopoulos.is-a.dev/privacy-policy/pharmafinder/\n📧 Support: manos.athanasopoulos99@gmail.com",
+    "el": {
+      "title": "PharmaFinder: Εφημερεύοντα",
+      "shortDescription": "Βρείτε εφημερεύοντα φαρμακεία κοντά σας σε όλη την Ελλάδα με ζωντανό ωράριο.",
+      "fullDescription": "Βρείτε άμεσα εφημερεύοντα και διανυκτερεύοντα φαρμακεία με το PharmaFinder.\n\nΌταν χρειάζεστε επείγοντα φάρμακα το βράδυ ή τις αργίες, το PharmaFinder εντοπίζει τα ανοιχτά φαρμακεία κοντά σας με ακριβή ωράρια και απευθείας πλοήγηση.\n\n💊 ΚΥΡΙΑ ΧΑΡΑΚΤΗΡΙΣΤΙΚΑ:\n\n✦ ΕΦΗΜΕΡΕΥΟΝΤΑ & ΔΙΑΝΥΚΤΕΡΕΥΟΝΤΑ ΦΑΡΜΑΚΕΙΑ\nΆμεση ενημέρωση για τα εφημερεύοντα φαρμακεία της περιοχής σας βάσει των επίσημων καταλόγων των Φαρμακευτικών Συλλόγων.\n\n✦ ΔΙΑΔΡΑΣΤΙΚΟΣ ΧΑΡΤΗΣ ΜΕ GPS\nΧάρτης που εντοπίζει τη θέση σας και εμφανίζει τα πλησιέστερα ανοιχτά φαρμακεία με χρωματικές ενδείξεις.\n\n✦ ΑΚΡΙΒΗ ΩΡΑΡΙΑ & ΔΙΑΡΚΕΙΑ ΕΦΗΜΕΡΙΑΣ\nΑναλυτικές πληροφορίες για το ωράριο κάθε εφημερίας (διημέρευση, διανυκτέρευση).\n\n✦ ΚΛΗΣΗ & ΠΛΟΗΓΗΣΗ ΜΕ ΕΝΑ ΠΑΤΗΜΑ\nΚαλέστε άμεσα το φαρμακείο για επιβεβαίωση αποθέματος ή ξεκινήστε πλοήγηση μέσω Google Maps/Waze.\n\n✦ ΚΑΛΥΨΗ ΣΕ ΟΛΗ ΤΗΝ ΕΛΛΑΔΑ\nΑθήνα, Θεσσαλονίκη, Πάτρα, Ηράκλειο, Λάρισα και όλη την ελληνική περιφέρεια και νησιά.\n\n🔒 Πολιτική Απορρήτου: https://athanasopoulos.is-a.dev/privacy-policy/pharmafinder/\n📧 Υποστήριξη: manos.athanasopoulos99@gmail.com"
+    }
+  }
+}
