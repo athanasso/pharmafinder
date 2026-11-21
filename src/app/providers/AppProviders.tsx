@@ -20,9 +20,6 @@ import { useOccasionalPlayReviewPrompt } from '@/shared/hooks/useOccasionalPlayR
 
 import { RootNavigator } from '../navigation/RootNavigator';
 
-import mobileAdsInit, { AdsConsent as AdsConsentModule } from '@/shared/services/ads';
-
-
 function createQueryClient() {
   return new QueryClient({
     defaultOptions: {
@@ -40,22 +37,6 @@ function createQueryClient() {
 function AppContent() {
   const { isDark } = useTheme();
   useOccasionalPlayReviewPrompt();
-
-  useEffect(() => {
-    if (!mobileAdsInit) return;
-    const initAds = async () => {
-      try {
-        await AdsConsentModule?.gatherConsent?.();
-        await Promise.race([
-          mobileAdsInit().initialize(),
-          new Promise((resolve) => setTimeout(resolve, 4000)),
-        ]);
-      } catch (err: any) {
-        console.warn('[AdMob UMP] Init failed:', err?.message);
-      }
-    };
-    initAds();
-  }, []);
 
   return (
     <NavigationContainer theme={isDark ? DarkTheme : DefaultTheme}>

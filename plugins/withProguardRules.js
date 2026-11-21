@@ -8,11 +8,8 @@ const KEEP_BLOCK = `
 -keep class com.facebook.hermes.** { *; }
 -keep class com.facebook.jni.** { *; }
 -keep class expo.modules.** { *; }
--keep class com.google.android.gms.ads.** { *; }
 -keep class com.google.android.gms.common.** { *; }
 -dontwarn com.google.android.gms.**
--keep class com.revenuecat.purchases.** { *; }
--dontwarn com.revenuecat.purchases.**
 -keepclasseswithmembernames class * {
     native <methods>;
 }
