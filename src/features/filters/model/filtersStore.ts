@@ -9,7 +9,7 @@ import { create } from 'zustand';
 import type { PharmacyDutyMode, PharmacyWithDistance } from '@/entities/pharmacy';
 import { DEFAULT_RADIUS_KM } from '@/shared/config/constants';
 import type { LatLng } from '@/shared/lib/geo';
-import { loadRadiusPref, saveRadiusPref } from '@/shared/lib/userPrefs';
+import { loadRadiusPref, saveRadiusPref, loadMapLookPref, saveMapLookPref, type MapLookKey } from '@/shared/lib/userPrefs';
 
 type FiltersState = {
   dutyMode: PharmacyDutyMode;
@@ -20,6 +20,7 @@ type FiltersState = {
   selectedPharmacy: PharmacyWithDistance | null;
   /** Collapsed / expanded map list sheet. */
   listSheetExpanded: boolean;
+  mapLook: MapLookKey;
 
   hydratePrefs: () => Promise<void>;
   setDutyMode: (mode: PharmacyDutyMode) => void;
@@ -28,6 +29,7 @@ type FiltersState = {
   setSearchCenter: (center: LatLng | null) => void;
   selectPharmacy: (pharmacy: PharmacyWithDistance | null) => void;
   setListSheetExpanded: (expanded: boolean) => void;
+  setMapLook: (look: MapLookKey) => void;
 };
 
 export const useFiltersStore = create<FiltersState>((set, get) => ({
@@ -38,11 +40,15 @@ export const useFiltersStore = create<FiltersState>((set, get) => ({
   searchCenter: null,
   selectedPharmacy: null,
   listSheetExpanded: false,
+  mapLook: 'standard',
 
   hydratePrefs: async () => {
     if (get().prefsReady) return;
-    const radiusKm = await loadRadiusPref(DEFAULT_RADIUS_KM);
-    set({ radiusKm, prefsReady: true });
+    const [radiusKm, mapLook] = await Promise.all([
+      loadRadiusPref(DEFAULT_RADIUS_KM),
+      loadMapLookPref(),
+    ]);
+    set({ radiusKm, mapLook, prefsReady: true });
   },
 
   setDutyMode: (dutyMode) => set({ dutyMode }),
@@ -61,4 +67,8 @@ export const useFiltersStore = create<FiltersState>((set, get) => ({
       listSheetExpanded: selectedPharmacy ? false : get().listSheetExpanded,
     }),
   setListSheetExpanded: (listSheetExpanded) => set({ listSheetExpanded }),
+  setMapLook: (mapLook) => {
+    set({ mapLook });
+    void saveMapLookPref(mapLook);
+  },
 }));

@@ -8,7 +8,7 @@
  * 4. Render MapLibre pins + bottom-sheet list + detail callout.
  */
 
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Dimensions,
@@ -19,7 +19,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Navigation } from 'lucide-react-native';
+import { Navigation, Layers } from 'lucide-react-native';
 
 import { useNearbyPharmacies } from '@/entities/pharmacy';
 import { useFiltersStore } from '@/features/filters/model/filtersStore';
@@ -29,6 +29,7 @@ import {
   PharmaMap,
   type PharmaMapRef,
 } from '@/features/map/ui/PharmaMap';
+import { MapLayersModal } from '@/features/map/ui/MapLayersModal';
 import { PharmacyDetailCard } from '@/features/pharmacy-details/ui/PharmacyDetailCard';
 import { LanguageToggle } from '@/features/search/ui/LanguageToggle';
 import { RadiusChips } from '@/features/search/ui/RadiusChips';
@@ -48,6 +49,8 @@ export function MapScreen() {
   const mapRef = useRef<PharmaMapRef>(null);
   const skipRegionUntilRef = useRef(0);
 
+  const [layersModalVisible, setLayersModalVisible] = useState(false);
+
   const {
     dutyMode,
     radiusKm,
@@ -55,6 +58,7 @@ export function MapScreen() {
     searchCenter,
     selectedPharmacy,
     listSheetExpanded,
+    mapLook,
     setDutyMode,
     setRadiusKm,
     setSearchQuery,
@@ -174,6 +178,7 @@ export function MapScreen() {
           onRegionChange={handleRegionChange}
           onPharmacySelect={handlePharmacySelect}
           darkMode={isDark}
+          mapLook={mapLook}
         />
       </View>
 
@@ -198,6 +203,19 @@ export function MapScreen() {
               <Text className="text-brand">{t('brandAccent')}</Text>
             </Text>
             <View className="flex-row items-center gap-2">
+              <TouchableOpacity
+                onPress={() => setLayersModalVisible(true)}
+                className={`h-8 px-2 flex-row items-center gap-1 rounded-xl ${
+                  mapLook === 'gta6' ? 'bg-pink-950/60 border border-pink-500' : (isDark ? 'bg-slate-800' : 'bg-slate-100')
+                }`}
+                accessibilityRole="button"
+                accessibilityLabel="Map Theme"
+              >
+                <Layers size={15} color={mapLook === 'gta6' ? '#FF007F' : (isDark ? '#cbd5e1' : '#475569')} />
+                {mapLook === 'gta6' && (
+                  <Text className="text-[10px] font-extrabold text-pink-500">GTA</Text>
+                )}
+              </TouchableOpacity>
               <ThemeToggle />
               <LanguageToggle />
             </View>
@@ -268,6 +286,11 @@ export function MapScreen() {
           />
         </View>
       )}
+
+      <MapLayersModal
+        visible={layersModalVisible}
+        onClose={() => setLayersModalVisible(false)}
+      />
     </View>
   );
 }

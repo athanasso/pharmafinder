@@ -28,6 +28,7 @@ export const PharmaMap = forwardRef<PharmaMapRef, PharmaMapProps>(
       onMapReady,
       onRegionChange,
       darkMode = true,
+      mapLook = 'standard',
     },
     ref,
   ) {

@@ -91,3 +91,24 @@ export async function saveThemePref(mode: ThemeMode): Promise<void> {
     // ignore
   }
 }
+
+export type MapLookKey = 'standard' | 'gta6';
+const KEY_MAP_LOOK = 'pharmafinder_pref_map_look_v1';
+
+export async function loadMapLookPref(): Promise<MapLookKey> {
+  try {
+    const v = await AsyncStorage.getItem(KEY_MAP_LOOK);
+    if (v === 'standard' || v === 'gta6') return v;
+  } catch {
+    // ignore
+  }
+  return 'standard';
+}
+
+export async function saveMapLookPref(look: MapLookKey): Promise<void> {
+  try {
+    await AsyncStorage.setItem(KEY_MAP_LOOK, look);
+  } catch {
+    // ignore
+  }
+}

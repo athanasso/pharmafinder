@@ -47,6 +47,7 @@ export interface PharmaMapProps {
   onRegionChange?: (region: LatLng & { zoom: number }) => void;
   darkMode?: boolean;
   interactive?: boolean;
+  mapLook?: 'standard' | 'gta6';
 }
 
 export interface PharmaMapRef {
@@ -68,6 +69,7 @@ function PharmaMapComponent(
     onRegionChange,
     darkMode = false,
     interactive = true,
+    mapLook = 'standard',
   }: PharmaMapProps,
   ref: React.Ref<PharmaMapRef>,
 ) {
@@ -75,8 +77,9 @@ function PharmaMapComponent(
   const [isLoading, setIsLoading] = useState(true);
   const [mapReady, setMapReady] = useState(false);
 
-  // Initial dark mode preference on component mount
+  // Initial preferences on component mount
   const [initialDarkMode] = useState(() => darkMode);
+  const [initialMapLook] = useState(() => mapLook);
 
   // Initial center and zoom on component mount (prefers user location if already available)
   const [initialCenter] = useState(() => ({
@@ -177,37 +180,59 @@ function PharmaMapComponent(
     }
   }, [userLocation, mapReady]);
 
-  // Seamless dark mode switching without reloading WebView or losing camera position
+  // Seamless dark mode and map look switching without reloading WebView or losing camera position
   useEffect(() => {
     if (mapReady && webViewRef.current) {
-      const styleUrl = darkMode
-        ? `https://api.maptiler.com/maps/streets-v2-dark/style.json?key=${MAPTILER_API_KEY}`
-        : `https://api.maptiler.com/maps/streets-v2/style.json?key=${MAPTILER_API_KEY}`;
-      const bg = darkMode ? '#0A0E17' : '#f0f0f0';
+      if (mapLook === 'gta6') {
+        webViewRef.current.injectJavaScript(`
+          if (typeof map !== 'undefined' && map) {
+            currentMapLook = 'gta6';
+            map.setStyle("https://tiles.openfreemap.org/styles/liberty");
+            var mapDiv = document.getElementById('map');
+            if (mapDiv) mapDiv.style.backgroundColor = "#150928";
+            document.body.style.backgroundColor = "#150928";
+          }
+          true;
+        `);
+      } else {
+        const styleUrl = MAPTILER_API_KEY
+          ? (darkMode
+              ? `https://api.maptiler.com/maps/streets-v2-dark/style.json?key=${MAPTILER_API_KEY}`
+              : `https://api.maptiler.com/maps/streets-v2/style.json?key=${MAPTILER_API_KEY}`)
+          : (darkMode
+              ? 'https://tiles.openfreemap.org/styles/dark'
+              : 'https://tiles.openfreemap.org/styles/liberty');
+        const bg = darkMode ? '#0A0E17' : '#f0f0f0';
 
-      webViewRef.current.injectJavaScript(`
-        if (typeof map !== 'undefined' && map) {
-          map.setStyle("${styleUrl}");
-          var mapDiv = document.getElementById('map');
-          if (mapDiv) mapDiv.style.backgroundColor = "${bg}";
-        }
-        true;
-      `);
+        webViewRef.current.injectJavaScript(`
+          if (typeof map !== 'undefined' && map) {
+            currentMapLook = 'standard';
+            map.setStyle("${styleUrl}");
+            var mapDiv = document.getElementById('map');
+            if (mapDiv) mapDiv.style.backgroundColor = "${bg}";
+            document.body.style.backgroundColor = "${bg}";
+          }
+          true;
+        `);
+      }
     }
-  }, [darkMode, mapReady]);
+  }, [darkMode, mapLook, mapReady]);
 
   const mapHtml = useMemo(() => {
     const initLat = initialCenter.latitude;
     const initLng = initialCenter.longitude;
     const initZoom = initialZoom;
     const brandColor = BRAND_COLOR;
-    const initialStyle = MAPTILER_API_KEY
-      ? (initialDarkMode
-          ? `https://api.maptiler.com/maps/streets-v2-dark/style.json?key=${MAPTILER_API_KEY}`
-          : `https://api.maptiler.com/maps/streets-v2/style.json?key=${MAPTILER_API_KEY}`)
-      : (initialDarkMode
-          ? 'https://tiles.openfreemap.org/styles/dark'
-          : 'https://tiles.openfreemap.org/styles/liberty');
+    const initialStyle = initialMapLook === 'gta6'
+      ? 'https://tiles.openfreemap.org/styles/liberty'
+      : (MAPTILER_API_KEY
+          ? (initialDarkMode
+              ? `https://api.maptiler.com/maps/streets-v2-dark/style.json?key=${MAPTILER_API_KEY}`
+              : `https://api.maptiler.com/maps/streets-v2/style.json?key=${MAPTILER_API_KEY}`)
+          : (initialDarkMode
+              ? 'https://tiles.openfreemap.org/styles/dark'
+              : 'https://tiles.openfreemap.org/styles/liberty'));
+    const initialBg = initialMapLook === 'gta6' ? '#150928' : (initialDarkMode ? '#0A0E17' : '#f0f0f0');
 
     return `<!DOCTYPE html>
 <html>
@@ -216,8 +241,8 @@ function PharmaMapComponent(
   <link href="https://unpkg.com/maplibre-gl@4.1.2/dist/maplibre-gl.css" rel="stylesheet" />
   <script src="https://unpkg.com/maplibre-gl@4.1.2/dist/maplibre-gl.js"></script>
   <style>
-    body { margin: 0; padding: 0; }
-    #map { width: 100%; height: 100vh; background: ${initialDarkMode ? '#0A0E17' : '#f0f0f0'}; }
+    body { margin: 0; padding: 0; background: ${initialBg}; }
+    #map { width: 100%; height: 100vh; background: ${initialBg}; }
     .maplibregl-ctrl-attrib { display: none !important; }
     .maplibregl-ctrl-logo { display: none !important; }
 
@@ -267,6 +292,123 @@ function PharmaMapComponent(
 <body>
   <div id="map"></div>
   <script>
+    var currentMapLook = '${initialMapLook}';
+
+    function applyGTA6Theme(mapInstance) {
+      if (!mapInstance) return;
+      try {
+        var style = mapInstance.getStyle();
+        if (!style || !style.layers) return;
+        var bg = mapInstance.getLayer('background');
+        if (!bg) return;
+
+        var gtaLand = '#150928';
+        var gtaWater = '#07152b';
+        var gtaWaterway = '#00f0ff';
+        var gtaPalmGreen = '#063830';
+        var gtaBuilding = '#1f0d3d';
+        var gtaBuildingOutline = '#ff007f';
+        var gtaMotorway = '#ff007f';
+        var gtaPrimary = '#00f0ff';
+        var gtaSecondary = '#d946ef';
+        var gtaMinor = '#6d28d9';
+        var gtaService = '#3b0764';
+
+        try { mapInstance.setPaintProperty('background', 'background-color', gtaLand); } catch(e){}
+        try { mapInstance.setPaintProperty('water', 'fill-color', gtaWater); } catch(e){}
+        if (mapInstance.getLayer('waterway_river')) { try { mapInstance.setPaintProperty('waterway_river', 'line-color', gtaWaterway); } catch(e){} }
+
+        ['park', 'landcover_grass', 'landcover_wood', 'landuse_pitch', 'landuse_track'].forEach(function(id) {
+          if (mapInstance.getLayer(id)) {
+            try {
+              mapInstance.setPaintProperty(id, 'fill-color', gtaPalmGreen);
+              mapInstance.setPaintProperty(id, 'fill-opacity', 0.9);
+            } catch(e){}
+          }
+        });
+
+        if (mapInstance.getLayer('building')) {
+          try {
+            mapInstance.setPaintProperty('building', 'fill-color', gtaBuilding);
+            mapInstance.setPaintProperty('building', 'fill-outline-color', gtaBuildingOutline);
+          } catch(e){}
+        }
+        if (mapInstance.getLayer('building-3d')) {
+          try {
+            mapInstance.setPaintProperty('building-3d', 'fill-extrusion-color', gtaBuilding);
+            mapInstance.setPaintProperty('building-3d', 'fill-extrusion-opacity', 0.95);
+          } catch(e){}
+        }
+
+        style.layers.forEach(function(l) {
+          if (l.type === 'fill' && (l.id.indexOf('landuse') === 0 || l.id.indexOf('landcover') === 0)) {
+            if (l.id !== 'park' && l.id !== 'landcover_grass' && l.id !== 'landcover_wood') {
+              try {
+                mapInstance.setPaintProperty(l.id, 'fill-color', '#1a0d33');
+                mapInstance.setPaintProperty(l.id, 'fill-opacity', 0.6);
+              } catch(e){}
+            }
+          }
+        });
+
+        ['road_motorway', 'road_motorway_link', 'bridge_motorway', 'bridge_motorway_link'].forEach(function(id) {
+          if (mapInstance.getLayer(id)) { try { mapInstance.setPaintProperty(id, 'line-color', gtaMotorway); } catch(e){} }
+        });
+        ['road_trunk_primary', 'bridge_trunk_primary'].forEach(function(id) {
+          if (mapInstance.getLayer(id)) { try { mapInstance.setPaintProperty(id, 'line-color', gtaPrimary); } catch(e){} }
+        });
+        ['road_secondary_tertiary', 'bridge_secondary_tertiary'].forEach(function(id) {
+          if (mapInstance.getLayer(id)) { try { mapInstance.setPaintProperty(id, 'line-color', gtaSecondary); } catch(e){} }
+        });
+        ['road_minor', 'road_link', 'bridge_street', 'bridge_link'].forEach(function(id) {
+          if (mapInstance.getLayer(id)) { try { mapInstance.setPaintProperty(id, 'line-color', gtaMinor); } catch(e){} }
+        });
+        ['road_service_track', 'bridge_service_track'].forEach(function(id) {
+          if (mapInstance.getLayer(id)) { try { mapInstance.setPaintProperty(id, 'line-color', gtaService); } catch(e){} }
+        });
+
+        style.layers.forEach(function(l) {
+          if (l.type === 'line' && l.id.indexOf('_casing') !== -1) {
+            try { mapInstance.setPaintProperty(l.id, 'line-color', gtaLand); } catch(e){}
+          }
+        });
+
+        style.layers.forEach(function(l) {
+          if (l.type === 'symbol') {
+            try {
+              mapInstance.setPaintProperty(l.id, 'text-color', '#fdf4ff');
+              mapInstance.setPaintProperty(l.id, 'text-halo-color', '#3b0764');
+              mapInstance.setPaintProperty(l.id, 'text-halo-width', 2);
+            } catch(e){}
+          }
+        });
+
+        if (mapInstance.getLayer('boundary_2')) { try { mapInstance.setPaintProperty('boundary_2', 'line-color', '#f43f5e'); } catch(e){} }
+        if (mapInstance.getLayer('boundary_3')) { try { mapInstance.setPaintProperty('boundary_3', 'line-color', '#ec4899'); } catch(e){} }
+      } catch(err) {
+        console.warn('GTA6 theme apply error:', err);
+      }
+    }
+
+    function safeApplyGTA6Theme(retries) {
+      retries = retries || 0;
+      if (!map || currentMapLook !== 'gta6') return;
+      try {
+        var bg = map.getLayer('background');
+        if (!bg) {
+          if (retries < 25) {
+            setTimeout(function() { safeApplyGTA6Theme(retries + 1); }, 35);
+          }
+          return;
+        }
+        applyGTA6Theme(map);
+      } catch(e) {
+        if (retries < 25) {
+          setTimeout(function() { safeApplyGTA6Theme(retries + 1); }, 35);
+        }
+      }
+    }
+
     var map = new maplibregl.Map({
       container: 'map',
       style: '${initialStyle}',
@@ -274,6 +416,18 @@ function PharmaMapComponent(
       zoom: ${initZoom},
       attributionControl: false,
       interactive: ${interactive}
+    });
+
+    map.on('style.load', function() {
+      if (currentMapLook === 'gta6') {
+        safeApplyGTA6Theme();
+      }
+    });
+
+    map.on('idle', function() {
+      if (currentMapLook === 'gta6') {
+        safeApplyGTA6Theme();
+      }
     });
 
     var currentMarkers = [];
