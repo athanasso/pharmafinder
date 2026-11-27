@@ -187,10 +187,13 @@ function PharmaMapComponent(
         webViewRef.current.injectJavaScript(`
           if (typeof map !== 'undefined' && map) {
             currentMapLook = 'gta6';
-            map.setStyle("https://tiles.openfreemap.org/styles/liberty");
+            map.setStyle("https://tiles.openfreemap.org/styles/liberty?look=gta6");
             var mapDiv = document.getElementById('map');
             if (mapDiv) mapDiv.style.backgroundColor = "#150928";
             document.body.style.backgroundColor = "#150928";
+            if (typeof safeApplyGTA6Theme === 'function') {
+              safeApplyGTA6Theme();
+            }
           }
           true;
         `);
@@ -224,7 +227,7 @@ function PharmaMapComponent(
     const initZoom = initialZoom;
     const brandColor = BRAND_COLOR;
     const initialStyle = initialMapLook === 'gta6'
-      ? 'https://tiles.openfreemap.org/styles/liberty'
+      ? 'https://tiles.openfreemap.org/styles/liberty?look=gta6'
       : (MAPTILER_API_KEY
           ? (initialDarkMode
               ? `https://api.maptiler.com/maps/streets-v2-dark/style.json?key=${MAPTILER_API_KEY}`
