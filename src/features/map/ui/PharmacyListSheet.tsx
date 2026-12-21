@@ -6,12 +6,12 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import {
   Animated,
-  Dimensions,
   FlatList,
   PanResponder,
   Text,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronDown, ChevronUp } from 'lucide-react-native';
@@ -20,9 +20,7 @@ import type { PharmacyWithDistance } from '@/entities/pharmacy';
 import { PharmacyListRow } from '@/entities/pharmacy/ui/PharmacyListRow';
 import { useI18n } from '@/shared/i18n/I18nProvider';
 
-const SCREEN_H = Dimensions.get('window').height;
 const COLLAPSED = 112;
-const EXPANDED = Math.round(SCREEN_H * 0.55);
 
 type Props = {
   pharmacies: PharmacyWithDistance[];
@@ -42,14 +40,16 @@ export function PharmacyListSheet({
   onSelect,
   bottomOffset = 0,
 }: Props) {
+  const { height: screenH } = useWindowDimensions();
+  const expandedH = Math.round(screenH * 0.55);
   const insets = useSafeAreaInsets();
   const { t } = useI18n();
   const heightAnim = useRef(new Animated.Value(COLLAPSED)).current;
   const dragStartH = useRef(COLLAPSED);
 
   const targetHeight = useMemo(
-    () => (expanded ? EXPANDED : COLLAPSED) + insets.bottom,
-    [expanded, insets.bottom],
+    () => (expanded ? expandedH : COLLAPSED) + insets.bottom,
+    [expanded, expandedH, insets.bottom],
   );
 
   useEffect(() => {
@@ -72,7 +72,7 @@ export function PharmacyListSheet({
         },
         onPanResponderMove: (_, g) => {
           const next = Math.min(
-            EXPANDED + insets.bottom,
+            expandedH + insets.bottom,
             Math.max(COLLAPSED + insets.bottom, dragStartH.current - g.dy),
           );
           heightAnim.setValue(next);

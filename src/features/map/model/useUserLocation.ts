@@ -22,7 +22,9 @@ export type UserLocationState = {
 
 export function useUserLocation(): UserLocationState {
   const isDemo =
+    Platform.OS === 'web' &&
     typeof window !== 'undefined' &&
+    typeof window.location?.search === 'string' &&
     new URLSearchParams(window.location.search).has('demo');
 
   const [coords, setCoords] = useState<LatLng>(ATHENS_CENTER);

@@ -5,6 +5,7 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { List as ListIcon, Map as MapIcon } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ListScreen } from '@/screens/list/ListScreen';
 import { MapScreen } from '@/screens/map/MapScreen';
@@ -19,6 +20,7 @@ const Tab = createBottomTabNavigator<RootTabParamList>();
 export function RootNavigator() {
   const { t } = useI18n();
   const { isDark, colors } = useTheme();
+  const insets = useSafeAreaInsets();
 
   return (
     <Tab.Navigator
@@ -29,8 +31,8 @@ export function RootNavigator() {
         tabBarStyle: {
           borderTopColor: colors.surfaceBorder,
           backgroundColor: colors.surface,
-          height: 58,
-          paddingBottom: 6,
+          height: 58 + insets.bottom,
+          paddingBottom: Math.max(insets.bottom, 6),
           paddingTop: 4,
         },
         tabBarLabelStyle: {

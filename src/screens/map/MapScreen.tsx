@@ -11,12 +11,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Dimensions,
   Platform,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Navigation, Layers } from 'lucide-react-native';
@@ -40,9 +40,8 @@ import { useI18n } from '@/shared/i18n/I18nProvider';
 import { calculateHaversineDistance } from '@/shared/lib/geo';
 import { useTheme } from '@/shared/theme/ThemeContext';
 
-const SCREEN_H = Dimensions.get('window').height;
-
 export function MapScreen() {
+  const { height: screenH } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { t } = useI18n();
   const { isDark, colors } = useTheme();
@@ -161,7 +160,7 @@ export function MapScreen() {
   const fabBottom = selectedPharmacy
     ? insets.bottom + 220
     : listSheetExpanded
-      ? Math.round(SCREEN_H * 0.55) + insets.bottom + 16
+      ? Math.round(screenH * 0.55) + insets.bottom + 16
       : insets.bottom + 128;
 
   return (
